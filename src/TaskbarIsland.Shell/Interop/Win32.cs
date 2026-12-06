@@ -1,4 +1,5 @@
 using System;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 
@@ -7,7 +8,7 @@ using TaskbarIsland.Core.Models;
 namespace TaskbarIsland.Shell.Interop;
 
 [SupportedOSPlatform("windows")]
-internal static class Win32
+public static class Win32
 {
     public const int WM_USER = 0x0400;
     public const int ABM_NEW = 0x00000000;
@@ -72,6 +73,100 @@ internal static class Win32
         };
     }
 
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Auto)]
+    public struct SHFILEINFO
+    {
+        public IntPtr hIcon;
+        public int iIcon;
+        public uint dwAttributes;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 260)]
+        public string szDisplayName;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 80)]
+        public string szTypeName;
+    }
+
+    public const uint SHGFI_ICON = 0x000000100;
+    public const uint SHGFI_DISPLAYNAME = 0x000000200;
+    public const uint SHGFI_TYPENAME = 0x000000400;
+    public const uint SHGFI_ATTRIBUTES = 0x000000800;
+    public const uint SHGFI_ICONLOCATION = 0x000001000;
+    public const uint SHGFI_EXETYPE = 0x000002000;
+    public const uint SHGFI_SYSICONINDEX = 0x000004000;
+    public const uint SHGFI_LINKOVERLAY = 0x000008000;
+    public const uint SHGFI_SELECTED = 0x000010000;
+    public const uint SHGFI_ATTR_SPECIFIED = 0x000020000;
+    public const uint SHGFI_LARGEICON = 0x000000000;
+    public const uint SHGFI_SMALLICON = 0x000000001;
+    public const uint SHGFI_OPENICON = 0x000000002;
+    public const uint SHGFI_SHELLICONSIZE = 0x000000004;
+    public const uint SHGFI_PIDL = 0x000000008;
+    public const uint SHGFI_USEFILEATTRIBUTES = 0x000000010;
+    public const uint SHGFI_ADDOVERLAYS = 0x000000020;
+    public const uint SHGFI_OVERLAYINDEX = 0x000000040;
+
+    public const int ILD_TRANSPARENT = 0x00000001;
+
+    [DllImport("shell32.dll", CharSet = CharSet.Auto)]
+    public static extern IntPtr SHGetFileInfo(string pszPath, uint dwFileAttributes, ref SHFILEINFO psfi, uint cbSizeFileInfo, uint uFlags);
+
+    [DllImport("comctl32.dll", SetLastError = true)]
+    public static extern IntPtr ImageList_GetIcon(IntPtr himl, int i, int flags);
+
+    [DllImport("comctl32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool ImageList_Destroy(IntPtr himl);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool DestroyIcon(IntPtr hIcon);
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct PROPVARIANT
+    {
+        public ushort vt;
+        public ushort wReserved1;
+        public ushort wReserved2;
+        public ushort wReserved3;
+        public IntPtr pwszVal;
+        public IntPtr pBlob;
+        public IntPtr pStream;
+        public IntPtr pStorage;
+        public IntPtr pVersionedStream;
+        public IntPtr pClsid;
+        public IntPtr pByteStream;
+    }
+
+    public static readonly Guid PKEY_AppUserModel_ID_FMTID = new Guid("9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3");
+    public const uint PKEY_AppUserModel_ID_PID = 5;
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct PROPERTYKEY
+    {
+        public Guid fmtid;
+        public uint pid;
+    }
+
+    public static PROPERTYKEY PKEY_AppUserModel_ID => new()
+    {
+        fmtid = PKEY_AppUserModel_ID_FMTID,
+        pid = PKEY_AppUserModel_ID_PID
+    };
+
+    [DllImport("shell32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
+    public static extern int SHGetPropertyStoreForWindow(IntPtr hwnd, ref Guid riid, out IPropertyStore propertyStore);
+
+    [ComImport]
+    [Guid("886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99")]
+    [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    public interface IPropertyStore
+    {
+        int GetCount(out int cProps);
+        int GetAt(int iProp, out IntPtr pkey);
+        int GetValue(ref Guid key, ref PROPVARIANT pv);
+        int SetValue(ref Guid key, ref PROPVARIANT pv);
+        int Commit();
+    }
+
     [StructLayout(LayoutKind.Sequential)]
     public struct APPBARDATA
     {
@@ -134,6 +229,10 @@ internal static class Win32
     [DllImport("user32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     public static extern bool IsWindow(IntPtr hWnd);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool IsWindowVisible(IntPtr hWnd);
 
     [DllImport("user32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
     public static extern int GetClassName(IntPtr hWnd, System.Text.StringBuilder lpClassName, int nMaxCount);
