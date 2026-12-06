@@ -15,8 +15,12 @@ using Microsoft.Win32;
 
 using Serilog;
 
+using TaskbarIsland.Calendar;
+using TaskbarIsland.Config;
 using TaskbarIsland.Core.Interfaces;
+using TaskbarIsland.Dock;
 using TaskbarIsland.Shell.Services;
+using TaskbarIsland.Widgets;
 
 namespace TaskbarIsland.App;
 
@@ -45,6 +49,9 @@ public partial class App : Application
         StartHost();
 
         _host!.Services.GetRequiredService<ITaskbarVisibilityService>().HideAsync().Wait(TimeSpan.FromSeconds(5));
+
+        // Show dock after shell is ready
+        _ = ShowDockAsync();
     }
 
     protected override void OnExit(ExitEventArgs e)
@@ -144,11 +151,20 @@ public partial class App : Application
             .UseSerilog()
             .ConfigureServices((context, services) =>
             {
+                // Core services
                 services.AddSingleton<TaskbarIsland.Core.Interfaces.IDisplayService, TaskbarIsland.Shell.Services.DisplayService>();
                 services.AddSingleton<TaskbarIsland.Core.Interfaces.IAppBarService, TaskbarIsland.Shell.Services.AppBarService>();
                 services.AddSingleton<TaskbarIsland.Core.Interfaces.ITaskbarVisibilityService, TaskbarIsland.Shell.Services.TaskbarVisibilityService>();
                 services.AddSingleton<TaskbarIsland.Core.Interfaces.IHeartbeatService, TaskbarIsland.Shell.Services.HeartbeatService>();
                 services.AddSingleton<TaskbarIsland.Core.Interfaces.IEventBus, TaskbarIsland.Core.Interfaces.ChannelEventBus>();
+
+                // Phase 2 services
+                services.AddConfigService();
+                services.AddCalendarServices();
+                services.AddWidgetServices();
+                services.AddDockServices();
+
+                // Hosted services
                 services.AddHostedService<ShellHostedService>();
             })
             .Build();
@@ -157,6 +173,30 @@ public partial class App : Application
     private void StartHost()
     {
         _host!.Start();
+    }
+
+    private async Task ShowDockAsync()
+    {
+        try
+        {
+            await Task.Delay(500); // Wait for shell to be ready
+
+            var dockWindow = _host!.Services.GetRequiredService<DockWindow>();
+            var configService = _host!.Services.GetRequiredService<IConfigService>();
+
+            // Wait for config to load
+            while (configService.Current == null)
+            {
+                await Task.Delay(50);
+            }
+
+            dockWindow.Show();
+            Log.Information("Dock window shown");
+        }
+        catch (Exception ex)
+        {
+            Log.Fatal(ex, "Failed to show dock window");
+        }
     }
 
     private void RestoreTaskbarOnExit()

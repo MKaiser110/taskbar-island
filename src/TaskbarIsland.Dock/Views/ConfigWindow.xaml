@@ -1,0 +1,262 @@
+<Window x:Class="TaskbarIsland.Dock.Views.ConfigWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:TaskbarIsland.Dock.Views"
+        xmlns:vm="clr-namespace:TaskbarIsland.Dock.ViewModels"
+        mc:Ignorable="d"
+        Title="TaskbarIsland Settings"
+        Width="700"
+        Height="550"
+        MinWidth="650"
+        MinHeight="500"
+        WindowStyle="SingleBorderWindow"
+        ResizeMode="CanResize"
+        ShowInTaskbar="False"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource WindowBackgroundBrush}"
+        Foreground="{DynamicResource WindowTextBrush}">
+    <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="pack://application:,,,/TaskbarIsland.Widgets;component/Resources/WidgetStyles.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+
+            <Style x:Key="TabButtonStyle" TargetType="RadioButton" BasedOn="{StaticResource {x:Type RadioButton}}">
+                <Setter Property="Padding" Value="16,10" />
+                <Setter Property="Margin" Value="0,0,4,0" />
+                <Setter Property="FontFamily" Value="Segoe UI Variable" />
+                <Setter Property="FontSize" Value="13" />
+                <Setter Property="FontWeight" Value="Medium" />
+                <Setter Property="Foreground" Value="{DynamicResource WidgetTextBrush}" />
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="BorderBrush" Value="Transparent" />
+                <Setter Property="BorderThickness" Value="0,0,0,2" />
+                <Setter Property="Cursor" Value="Hand" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="RadioButton">
+                            <Border x:Name="Border"
+                                    Background="{TemplateBinding Background}"
+                                    BorderBrush="{TemplateBinding BorderBrush}"
+                                    BorderThickness="{TemplateBinding BorderThickness}"
+                                    Padding="{TemplateBinding Padding}"
+                                    CornerRadius="0">
+                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Border" Property="Background" Value="#10FFFFFF" />
+                                </Trigger>
+                                <Trigger Property="IsChecked" Value="True">
+                                    <Setter TargetName="Border" Property="BorderBrush" Value="{DynamicResource WidgetAccentBrush}" />
+                                    <Setter TargetName="Border" Property="BorderThickness" Value="0,0,0,2" />
+                                    <Setter Property="Foreground" Value="{DynamicResource WidgetAccentBrush}" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+            <Style TargetType="Label">
+                <Setter Property="FontFamily" Value="Segoe UI Variable" />
+                <Setter Property="FontSize" Value="13" />
+                <Setter Property="FontWeight" Value="Medium" />
+                <Setter Property="Foreground" Value="{DynamicResource WidgetTextBrush}" />
+                <Setter Property="Margin" Value="0,8,0,4" />
+            </Style>
+
+            <Style TargetType="TextBox">
+                <Setter Property="Padding" Value="8,6" />
+                <Setter Property="FontFamily" Value="Segoe UI Variable" />
+                <Setter Property="FontSize" Value="13" />
+                <Setter Property="Background" Value="{DynamicResource WidgetSurfaceBrush}" />
+                <Setter Property="Foreground" Value="{DynamicResource WidgetTextBrush}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource WidgetBorderBrush}" />
+                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="VerticalContentAlignment" Value="Center" />
+            </Style>
+
+            <Style TargetType="ComboBox">
+                <Setter Property="Padding" Value="8,4" />
+                <Setter Property="FontFamily" Value="Segoe UI Variable" />
+                <Setter Property="FontSize" Value="13" />
+                <Setter Property="Background" Value="{DynamicResource WidgetSurfaceBrush}" />
+                <Setter Property="Foreground" Value="{DynamicResource WidgetTextBrush}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource WidgetBorderBrush}" />
+                <Setter Property="BorderThickness" Value="1" />
+            </Style>
+
+            <Style TargetType="CheckBox">
+                <Setter Property="FontFamily" Value="Segoe UI Variable" />
+                <Setter Property="FontSize" Value="13" />
+                <Setter Property="Foreground" Value="{DynamicResource WidgetTextBrush}" />
+                <Setter Property="Margin" Value="0,4" />
+            </Style>
+
+            <Style TargetType="Slider">
+                <Setter Property="Margin" Value="0,4" />
+            </Style>
+
+            <Style TargetType="Button" x:Key="PrimaryButtonStyle">
+                <Setter Property="Padding" Value="16,8" />
+                <Setter Property="FontFamily" Value="Segoe UI Variable" />
+                <Setter Property="FontSize" Value="13" />
+                <Setter Property="FontWeight" Value="Medium" />
+                <Setter Property="Foreground" Value="{DynamicResource WidgetOnAccentBrush}" />
+                <Setter Property="Background" Value="{DynamicResource WidgetAccentBrush}" />
+                <Setter Property="BorderBrush" Value="Transparent" />
+                <Setter Property="BorderThickness" Value="0" />
+                <Setter Property="Cursor" Value="Hand" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Button">
+                            <Border x:Name="Border"
+                                    Background="{TemplateBinding Background}"
+                                    BorderBrush="{TemplateBinding BorderBrush}"
+                                    BorderThickness="{TemplateBinding BorderThickness}"
+                                    CornerRadius="6"
+                                    Padding="{TemplateBinding Padding}">
+                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Border" Property="Background" Value="#CC0078D4" />
+                                </Trigger>
+                                <Trigger Property="IsPressed" Value="True">
+                                    <Setter TargetName="Border" Property="Background" Value="#990078D4" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+            <Style TargetType="Button" x:Key="SecondaryButtonStyle" BasedOn="{StaticResource PrimaryButtonStyle}">
+                <Setter Property="Background" Value="{DynamicResource WidgetSurfaceBrush}" />
+                <Setter Property="Foreground" Value="{DynamicResource WidgetTextBrush}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource WidgetBorderBrush}" />
+                <Setter Property="BorderThickness" Value="1" />
+            </Style>
+        </ResourceDictionary>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <Border Grid.Row="0"
+                Background="{DynamicResource WidgetHeaderBrush}"
+                BorderBrush="{DynamicResource WidgetBorderBrush}"
+                BorderThickness="0,0,0,1"
+                Padding="16,12">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <TextBlock Grid.Column="0"
+                           Text="TaskbarIsland Settings"
+                           FontFamily="Segoe UI Variable"
+                           FontSize="20"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource WidgetTextBrush}" />
+
+                <StackPanel Grid.Column="1"
+                            Orientation="Horizontal"
+                            HorizontalAlignment="Right">
+                    <Button Content="Reset to Defaults"
+                            Style="{StaticResource SecondaryButtonStyle}"
+                            Command="{Binding ResetDefaultsCommand}"
+                            Margin="0,0,8,0" />
+                    <Button Content="Save &amp; Close"
+                            Style="{StaticResource PrimaryButtonStyle}"
+                            Command="{Binding SaveAndCloseCommand}" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <Grid Grid.Row="1" Margin="16">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <Border Grid.Column="0"
+                    Width="180"
+                    Background="{DynamicResource WidgetSurfaceBrush}"
+                    CornerRadius="8"
+                    BorderBrush="{DynamicResource WidgetBorderBrush}"
+                    BorderThickness="1"
+                    Margin="0,0,16,0">
+                <StackPanel x:Name="TabButtons" Orientation="Vertical" Margin="4">
+                    <RadioButton x:Name="TabGeneral"
+                                 Content="General"
+                                 Style="{StaticResource TabButtonStyle}"
+                                 IsChecked="True"
+                                 Checked="OnTabChanged" />
+                    <RadioButton x:Name="TabDock"
+                                 Content="Dock"
+                                 Style="{StaticResource TabButtonStyle}"
+                                 Checked="OnTabChanged" />
+                    <RadioButton x:Name="TabIsland"
+                                 Content="Island"
+                                 Style="{StaticResource TabButtonStyle}"
+                                 Checked="OnTabChanged" />
+                    <RadioButton x:Name="TabWidgets"
+                                 Content="Widgets"
+                                 Style="{StaticResource TabButtonStyle}"
+                                 Checked="OnTabChanged" />
+                    <RadioButton x:Name="TabHotkeys"
+                                 Content="Hotkeys"
+                                 Style="{StaticResource TabButtonStyle}"
+                                 Checked="OnTabChanged" />
+                    <RadioButton x:Name="TabAppearance"
+                                 Content="Appearance"
+                                 Style="{StaticResource TabButtonStyle}"
+                                 Checked="OnTabChanged" />
+                    <RadioButton x:Name="TabCalDav"
+                                 Content="CalDAV"
+                                 Style="{StaticResource TabButtonStyle}"
+                                 Checked="OnTabChanged" />
+                    <RadioButton x:Name="TabAbout"
+                                 Content="About"
+                                 Style="{StaticResource TabButtonStyle}"
+                                 Checked="OnTabChanged" />
+                </StackPanel>
+            </Border>
+
+            <ScrollViewer Grid.Column="1"
+                          VerticalScrollBarVisibility="Auto"
+                          HorizontalScrollBarVisibility="Disabled">
+                <ContentControl x:Name="TabContent" />
+            </ScrollViewer>
+        </Grid>
+
+        <Border Grid.Row="2"
+                Background="{DynamicResource WidgetHeaderBrush}"
+                BorderBrush="{DynamicResource WidgetBorderBrush}"
+                BorderThickness="0,1,0,0"
+                Padding="16,12">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button Content="Cancel"
+                        Style="{StaticResource SecondaryButtonStyle}"
+                        Click="Cancel_Click"
+                        Margin="0,0,8,0" />
+                <Button Content="Apply"
+                        Style="{StaticResource PrimaryButtonStyle}"
+                        Click="Apply_Click"
+                        Margin="0,0,8,0" />
+                <Button Content="OK"
+                        Style="{StaticResource PrimaryButtonStyle}"
+                        Click="Ok_Click" />
+            </StackPanel>
+        </Border>
+    </Grid>
+</Window>
