@@ -26,32 +26,6 @@ public static class IslandServiceExtensions
         services.AddSingleton<IIslandModuleRegistry, IslandModuleRegistry>();
         services.AddSingleton<IslandOverlayWindow>();
 
-        services.AddHostedService<IslandHostedService>();
-
         return services;
-    }
-}
-
-internal sealed class IslandHostedService : IHostedService
-{
-    private readonly IIslandService _islandService;
-    private readonly ILogger<IslandHostedService> _logger;
-
-    public IslandHostedService(IIslandService islandService, ILogger<IslandHostedService> logger)
-    {
-        _islandService = islandService;
-        _logger = logger;
-    }
-
-    public async Task StartAsync(CancellationToken cancellationToken)
-    {
-        _logger.LogInformation("Island hosted service starting");
-        await _islandService.StartAsync();
-    }
-
-    public async Task StopAsync(CancellationToken cancellationToken)
-    {
-        _logger.LogInformation("Island hosted service stopping");
-        await _islandService.StopAsync();
     }
 }

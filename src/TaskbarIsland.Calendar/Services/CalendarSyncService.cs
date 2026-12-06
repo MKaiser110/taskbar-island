@@ -34,7 +34,7 @@ public sealed class CalendarSyncService : BackgroundService
     {
         _logger.LogInformation("Calendar sync service started (interval: {Interval} minutes)", _configService.Current.CalDav.SyncIntervalMinutes);
 
-        if (_configService.Current.CalDav.SyncOnStartup)
+        if (_configService.Current.CalDav.Enabled && _configService.Current.CalDav.SyncOnStartup)
         {
             _logger.LogInformation("Performing initial calendar sync...");
             await _calendarService.SyncAsync(stoppingToken);

@@ -6,6 +6,7 @@ using System.Windows.Interop;
 using System.Windows.Media;
 
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 using TaskbarIsland.Config.ConfigModels;
 using TaskbarIsland.Island.Interop;
@@ -81,10 +82,10 @@ public partial class IslandOverlayWindow : Window
         set => SetValue(CompactViewDataProperty, value);
     }
 
-    public IslandOverlayWindow(ILogger<IslandOverlayWindow> logger, IslandConfig config)
+    public IslandOverlayWindow(ILogger<IslandOverlayWindow> logger, IOptions<IslandConfig> config)
     {
         _logger = logger;
-        _config = config;
+        _config = config.Value;
         InitializeComponent();
         Loaded += OnLoaded;
         Closed += OnClosed;
@@ -195,12 +196,16 @@ public partial class IslandOverlayWindow : Window
 
     public void SetState(IslandState state)
     {
+        SetVisualState(state);
+        ApplyStateSize(state);
+        PositionWindow();
+    }
+
+    public void SetVisualState(IslandState state)
+    {
         switch (state)
         {
             case IslandState.Compact:
-                Width = _config.ExpandedWidth;
-                Height = _config.CompactHeight;
-                CornerRadius = new CornerRadius(_config.CompactHeight / 2.0);
                 TabBarControl.Visibility = Visibility.Collapsed;
                 TabContentHost.Visibility = Visibility.Collapsed;
                 CompactViewControl.Visibility = Visibility.Visible;
@@ -208,9 +213,6 @@ public partial class IslandOverlayWindow : Window
                 break;
 
             case IslandState.Expanded:
-                Width = _config.ExpandedWidth;
-                Height = _config.ExpandedHeight;
-                CornerRadius = new CornerRadius(16);
                 TabBarControl.Visibility = Visibility.Visible;
                 TabContentHost.Visibility = Visibility.Visible;
                 CompactViewControl.Visibility = Visibility.Collapsed;
@@ -221,8 +223,59 @@ public partial class IslandOverlayWindow : Window
                 Visibility = Visibility.Collapsed;
                 break;
         }
+    }
 
-        PositionWindow();
+    public void ApplyStateSize(IslandState state)
+    {
+        switch (state)
+        {
+            case IslandState.Compact:
+                Width = _config.ExpandedWidth;
+                Height = _config.CompactHeight;
+                CornerRadius = new CornerRadius(_config.CompactHeight / 2.0);
+                break;
+
+            case IslandState.Expanded:
+                Width = _config.ExpandedWidth;
+                Height = _config.ExpandedHeight;
+                CornerRadius = new CornerRadius(16);
+                break;
+
+            case IslandState.Hidden:
+                break;
+        }
+    }
+
+    public void SetInitialSize(IslandState fromState, IslandState toState)
+    {
+        switch (toState)
+        {
+            case IslandState.Compact when fromState == IslandState.Hidden:
+                Width = _config.ExpandedWidth;
+                Height = 0;
+                CornerRadius = new CornerRadius(_config.CompactHeight / 2.0);
+                Opacity = 0;
+                break;
+
+            case IslandState.Expanded when fromState == IslandState.Compact:
+                Width = _config.ExpandedWidth;
+                Height = _config.CompactHeight;
+                CornerRadius = new CornerRadius(_config.CompactHeight / 2.0);
+                break;
+
+            case IslandState.Compact when fromState == IslandState.Expanded:
+                Width = _config.ExpandedWidth;
+                Height = _config.ExpandedHeight;
+                CornerRadius = new CornerRadius(16);
+                break;
+
+            case IslandState.Hidden when fromState == IslandState.Compact:
+                Width = _config.ExpandedWidth;
+                Height = _config.CompactHeight;
+                CornerRadius = new CornerRadius(_config.CompactHeight / 2.0);
+                Opacity = 1;
+                break;
+        }
     }
 
     private void OnMouseLeftButtonDown(object sender, MouseButtonEventArgs e)

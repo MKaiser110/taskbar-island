@@ -100,7 +100,6 @@ public sealed class IslandService : IIslandService, IDisposable
         InitializeTabs();
         await _animationService.InitializeAsync(_overlayWindow);
 
-        _overlayWindow.SetState(IslandState.Compact);
         _overlayWindow.Visibility = Visibility.Visible;
         await SetStateAsync(IslandState.Compact, IslandExpandTrigger.Hotkey);
 
@@ -236,32 +235,64 @@ public sealed class IslandService : IIslandService, IDisposable
         _currentState = newState;
 
         _logger.LogDebug("Island state: {OldState} -> {NewState}", oldState, newState);
+        _logger.LogDebug("Setting initial size and visual state...");
 
-        await Application.Current.Dispatcher.InvokeAsync(() =>
+        try
         {
-            _overlayWindow.SetState(newState);
-        });
+            await Application.Current.Dispatcher.InvokeAsync(() =>
+            {
+                _overlayWindow.SetInitialSize(oldState, newState);
+                _overlayWindow.SetVisualState(newState);
+            });
+            _logger.LogDebug("Initial size and visual state set");
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to set initial size/visual state");
+            throw;
+        }
 
         if (newState == IslandState.Expanded)
         {
+            _logger.LogDebug("Starting MorphToExpandedAsync");
             await _animationService.MorphToExpandedAsync(_config.ExpandedWidth, _config.ExpandedHeight, 16);
+            _logger.LogDebug("MorphToExpandedAsync completed");
             UpdateSelectedTabContent();
+            await Application.Current.Dispatcher.InvokeAsync(() =>
+            {
+                _overlayWindow.ApplyStateSize(newState);
+            });
         }
         else if (newState == IslandState.Compact)
         {
             if (oldState == IslandState.Expanded)
             {
+                _logger.LogDebug("Starting MorphToCompactAsync (from Expanded)");
                 await _animationService.MorphToCompactAsync(_config.ExpandedWidth, _config.CompactHeight, _config.CompactHeight / 2.0);
+                _logger.LogDebug("MorphToCompactAsync completed");
             }
             else
             {
+                _logger.LogDebug("Starting MorphToCompactAsync (from Hidden)");
                 await _animationService.MorphToCompactAsync(_config.ExpandedWidth, _config.CompactHeight, _config.CompactHeight / 2.0);
+                _logger.LogDebug("MorphToCompactAsync completed, starting FadeInAsync");
                 await _animationService.FadeInAsync();
+                _logger.LogDebug("FadeInAsync completed");
             }
+            await Application.Current.Dispatcher.InvokeAsync(() =>
+            {
+                _overlayWindow.ApplyStateSize(newState);
+            });
         }
         else if (newState == IslandState.Hidden)
         {
+            _logger.LogDebug("Starting FadeOutAsync");
             await _animationService.FadeOutAsync();
+            _logger.LogDebug("FadeOutAsync completed");
+            await Application.Current.Dispatcher.InvokeAsync(() =>
+            {
+                _overlayWindow.SetVisualState(newState);
+            });
         }
 
         StateChanged?.Invoke(newState);

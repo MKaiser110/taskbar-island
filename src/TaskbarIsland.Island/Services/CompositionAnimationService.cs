@@ -1,6 +1,7 @@
 using System;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Media.Animation;
 
 using Microsoft.Extensions.Logging;
@@ -61,14 +62,19 @@ public sealed class CompositionAnimationService : ICompositionAnimationService, 
     {
         if (!IsInitialized || _window == null) return;
 
+        _logger.LogDebug("MorphAsync: targetWidth={Width}, targetHeight={Height}, cornerRadius={Radius}, duration={Duration}ms",
+            targetWidth, targetHeight, targetCornerRadius, _parameters.DurationMs);
+
         var tcs = new TaskCompletionSource<bool>();
 
+        _logger.LogDebug("Invoking dispatcher for morph animation...");
         await Application.Current.Dispatcher.InvokeAsync(() =>
         {
             try
             {
                 var easing = CreateEasingFunction();
                 var duration = TimeSpan.FromMilliseconds(_parameters.DurationMs);
+                _logger.LogDebug("Starting morph animation with duration: {Duration}", duration);
 
                 var widthAnimation = new DoubleAnimation
                 {
@@ -84,16 +90,10 @@ public sealed class CompositionAnimationService : ICompositionAnimationService, 
                     EasingFunction = easing
                 };
 
-                var cornerRadiusAnimation = new DoubleAnimation
-                {
-                    To = targetCornerRadius,
-                    Duration = duration,
-                    EasingFunction = easing
-                };
-
                 var completed = false;
                 widthAnimation.Completed += (s, e) =>
                 {
+                    _logger.LogDebug("Width animation completed");
                     if (!completed)
                     {
                         completed = true;
@@ -106,8 +106,10 @@ public sealed class CompositionAnimationService : ICompositionAnimationService, 
 
                 if (_window is IslandOverlayWindow islandWindow)
                 {
-                    islandWindow.BeginAnimation(IslandOverlayWindow.CornerRadiusProperty, cornerRadiusAnimation);
+                    AnimateCornerRadius(islandWindow, targetCornerRadius, duration, easing);
                 }
+
+                _logger.LogDebug("Animations started on window");
             }
             catch (Exception ex)
             {
@@ -116,7 +118,20 @@ public sealed class CompositionAnimationService : ICompositionAnimationService, 
             }
         });
 
+        _logger.LogDebug("Dispatcher invoke completed, waiting for morph animation to complete...");
         await tcs.Task;
+        _logger.LogDebug("Morph animation completed");
+    }
+
+    private void AnimateCornerRadius(IslandOverlayWindow window, double targetRadius, TimeSpan duration, IEasingFunction easing)
+    {
+        var border = window.BackgroundBorder;
+        if (border == null) return;
+
+        // UNSICHER: WPF can't animate CornerRadius struct directly with DoubleAnimation.
+        // For now, set corner radius immediately. When Composition API is available,
+        // implement proper spring animation on rounded rect geometry.
+        border.CornerRadius = new CornerRadius(targetRadius);
     }
 
     private IEasingFunction CreateEasingFunction()
@@ -130,8 +145,11 @@ public sealed class CompositionAnimationService : ICompositionAnimationService, 
     {
         if (!IsInitialized || _window == null) return;
 
+        _logger.LogDebug("FadeInAsync: duration={Duration}ms", durationMs);
+
         var tcs = new TaskCompletionSource<bool>();
 
+        _logger.LogDebug("Invoking dispatcher for FadeIn animation...");
         await Application.Current.Dispatcher.InvokeAsync(() =>
         {
             try
@@ -144,8 +162,13 @@ public sealed class CompositionAnimationService : ICompositionAnimationService, 
                     EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut }
                 };
 
-                animation.Completed += (s, e) => tcs.TrySetResult(true);
+                animation.Completed += (s, e) =>
+                {
+                    _logger.LogDebug("FadeIn animation completed");
+                    tcs.TrySetResult(true);
+                };
                 _window.BeginAnimation(UIElement.OpacityProperty, animation);
+                _logger.LogDebug("FadeIn animation started on window");
             }
             catch (Exception ex)
             {
@@ -154,7 +177,9 @@ public sealed class CompositionAnimationService : ICompositionAnimationService, 
             }
         });
 
+        _logger.LogDebug("Dispatcher invoke completed, waiting for FadeIn animation to complete...");
         await tcs.Task;
+        _logger.LogDebug("FadeIn animation completed");
     }
 
     public async Task FadeOutAsync(double durationMs = 200)

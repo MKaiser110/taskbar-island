@@ -240,16 +240,3 @@ public sealed class BoolToVisibilityConverter : System.Windows.Data.IValueConver
         throw new NotSupportedException();
     }
 }
-
-public sealed class BoolToVisibilityInverseConverter : System.Windows.Data.IValueConverter
-{
-    public object Convert(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture)
-    {
-        return value is true ? Visibility.Collapsed : Visibility.Visible;
-    }
-
-    public object ConvertBack(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture)
-    {
-        throw new NotSupportedException();
-    }
-}

@@ -16,6 +16,7 @@
     <SolidColorBrush x:Key="WidgetOnSurfaceBrush" Color="#FFFFFFFF" />
 
     <BooleanToVisibilityConverter x:Key="BoolToVisibilityConverter" />
+    <conv:BoolToVisibilityInverseConverter x:Key="BoolToVisibilityInverseConverter" />
 
     <conv:CountToVisibilityConverter x:Key="CountToVisibilityConverter" />
     <conv:ZeroToVisibilityConverter x:Key="ZeroToVisibilityConverter" />
