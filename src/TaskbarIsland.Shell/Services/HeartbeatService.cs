@@ -77,6 +77,10 @@ internal sealed class HeartbeatService : IHeartbeatService, IDisposable
         catch (OperationCanceledException)
         {
         }
+        catch (IOException) when (_cts!.Token.IsCancellationRequested)
+        {
+            // Pipe was closed during shutdown, ignore
+        }
         catch (Exception ex) when (!_cts!.Token.IsCancellationRequested)
         {
             _logger.LogError(ex, "Heartbeat listen error");

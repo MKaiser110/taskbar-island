@@ -3,6 +3,8 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:conv="clr-namespace:TaskbarIsland.Widgets.Resources;assembly=TaskbarIsland.Widgets"
+             xmlns:local="clr-namespace:TaskbarIsland.Dock.Views"
              mc:Ignorable="d"
              d:DesignHeight="56" d:DesignWidth="56"
              MouseEnter="UserControl_MouseEnter"
@@ -13,6 +15,11 @@
              AllowDrop="True"
              DragOver="UserControl_DragOver"
              Drop="UserControl_Drop">
+    <UserControl.Resources>
+        <local:HalfConverter x:Key="HalfConverter" />
+        <conv:BoolToVisibilityInverseConverter x:Key="BoolToVisibilityInverseConverter" />
+        <BooleanToVisibilityConverter x:Key="BoolToVisibilityConverter" />
+    </UserControl.Resources>
     <UserControl.ContextMenu>
         <ContextMenu>
             <MenuItem Header="Pin to Dock" Command="{Binding PinCommand}" Visibility="{Binding IsPinned, Converter={StaticResource BoolToVisibilityInverseConverter}}" />

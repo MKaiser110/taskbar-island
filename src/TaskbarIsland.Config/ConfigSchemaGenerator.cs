@@ -5,8 +5,12 @@ namespace TaskbarIsland.Config;
 
 public static class JsonSchemaGenerator
 {
+    private static readonly HashSet<Type> _visitedTypes = new();
+
     public static JsonNode Generate(Type type)
     {
+        _visitedTypes.Clear();
+
         var schema = new JsonObject
         {
             ["$schema"] = "https://json-schema.org/draft/2020-12/schema",
@@ -28,6 +32,11 @@ public static class JsonSchemaGenerator
 
     private static void GenerateProperties(Type type, JsonObject properties, JsonArray required, string prefix)
     {
+        if (!_visitedTypes.Add(type))
+        {
+            return; // Cycle detected, skip
+        }
+
         foreach (var prop in type.GetProperties())
         {
             var jsonName = GetJsonPropertyName(prop);
@@ -41,6 +50,8 @@ public static class JsonSchemaGenerator
                 required.Add(jsonName);
             }
         }
+
+        _visitedTypes.Remove(type);
     }
 
     private static JsonNode GeneratePropertySchema(Type type, string fullName)
@@ -194,6 +205,16 @@ public static class JsonSchemaGenerator
 
         if (actualType.IsClass || actualType.IsValueType)
         {
+            if (!_visitedTypes.Add(actualType))
+            {
+                return new JsonObject
+                {
+                    ["type"] = "object",
+                    ["title"] = fullName,
+                    ["description"] = "Circular reference detected"
+                };
+            }
+
             var objSchema = new JsonObject
             {
                 ["type"] = "object",
@@ -208,6 +229,8 @@ public static class JsonSchemaGenerator
             var required = (JsonArray)objSchema["required"]!;
 
             GenerateProperties(actualType, properties, required, fullName);
+
+            _visitedTypes.Remove(actualType);
 
             if (isNullable)
             {

@@ -4,5 +4,6 @@
     <Project Path="src/TaskbarIsland.Core/TaskbarIsland.Core.csproj" />
     <Project Path="src/TaskbarIsland.Shell/TaskbarIsland.Shell.csproj" />
     <Project Path="src/TaskbarIsland.Watchdog/TaskbarIsland.Watchdog.csproj" />
+    <Project Path="src/TaskbarIsland.Island/TaskbarIsland.Island.csproj" />
   </Folder>
 </Solution>

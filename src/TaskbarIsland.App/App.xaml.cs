@@ -19,6 +19,8 @@ using TaskbarIsland.Calendar;
 using TaskbarIsland.Config;
 using TaskbarIsland.Core.Interfaces;
 using TaskbarIsland.Dock;
+using TaskbarIsland.Island.Extensions;
+using TaskbarIsland.Island.Services;
 using TaskbarIsland.Shell.Services;
 using TaskbarIsland.Widgets;
 
@@ -33,6 +35,8 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        System.Diagnostics.Debug.WriteLine("OnStartup called");
+        Log.Information("OnStartup called");
 
         if (!TryAcquireSingleInstance())
         {
@@ -46,12 +50,53 @@ public partial class App : Application
         RegisterGlobalExceptionHandlers();
         RegisterSessionEndingHandler();
         BuildHost();
-        StartHost();
 
-        _host!.Services.GetRequiredService<ITaskbarVisibilityService>().HideAsync().Wait(TimeSpan.FromSeconds(5));
+        // Start host on background thread to avoid blocking UI thread
+        _ = Task.Run(async () =>
+        {
+            await _host!.StartAsync();
+            Log.Information("Host started");
 
-        // Show dock after shell is ready
-        _ = ShowDockAsync();
+            // Hide taskbar after host starts
+            await _host.Services.GetRequiredService<ITaskbarVisibilityService>().HideAsync();
+            Log.Information("Taskbar hidden");
+
+            // Initialize island on UI thread
+            await Dispatcher.InvokeAsync(async () =>
+            {
+                var islandService = _host.Services.GetRequiredService<IIslandService>();
+                await islandService.StartAsync();
+                Log.Information("Island overlay started");
+            });
+
+            // Show dock on UI thread
+            await Dispatcher.InvokeAsync(async () =>
+            {
+                try
+                {
+                    await Task.Delay(500); // Wait for shell to be ready
+
+                    var dockWindow = _host!.Services.GetRequiredService<DockWindow>();
+                    var configService = _host!.Services.GetRequiredService<IConfigService>();
+
+                    // Wait for config to load
+                    while (configService.Current == null)
+                    {
+                        await Task.Delay(50);
+                    }
+
+                    dockWindow.Show();
+                    Log.Information("Dock window shown");
+                }
+                catch (Exception ex)
+                {
+                    Log.Fatal(ex, "Failed to show dock window");
+                }
+            });
+        });
+
+        System.Diagnostics.Debug.WriteLine("OnStartup completed");
+        Log.Information("OnStartup completed");
     }
 
     protected override void OnExit(ExitEventArgs e)
@@ -164,39 +209,19 @@ public partial class App : Application
                 services.AddWidgetServices();
                 services.AddDockServices();
 
+                // Phase 3 services
+                services.AddIslandServices();
+
                 // Hosted services
                 services.AddHostedService<ShellHostedService>();
             })
-            .Build();
-    }
-
-    private void StartHost()
-    {
-        _host!.Start();
-    }
-
-    private async Task ShowDockAsync()
-    {
-        try
-        {
-            await Task.Delay(500); // Wait for shell to be ready
-
-            var dockWindow = _host!.Services.GetRequiredService<DockWindow>();
-            var configService = _host!.Services.GetRequiredService<IConfigService>();
-
-            // Wait for config to load
-            while (configService.Current == null)
+            .ConfigureLogging(logging =>
             {
-                await Task.Delay(50);
-            }
+                logging.AddSerilog();
+            })
+            .Build();
 
-            dockWindow.Show();
-            Log.Information("Dock window shown");
-        }
-        catch (Exception ex)
-        {
-            Log.Fatal(ex, "Failed to show dock window");
-        }
+        Log.Information("Host built. Registered hosted services: {Count}", _host.Services.GetServices<IHostedService>().Count());
     }
 
     private void RestoreTaskbarOnExit()
@@ -242,11 +267,12 @@ internal sealed class ShellHostedService : IHostedService, IDisposable
         _heartbeatService = heartbeatService;
         _lifetime = lifetime;
         _displayService = displayService;
+        Log.Information("ShellHostedService constructed");
     }
 
     public async Task StartAsync(CancellationToken cancellationToken)
     {
-        _logger.LogInformation("Shell service starting...");
+        Log.Information("Shell service starting...");
 
         _heartbeatService.Start();
 

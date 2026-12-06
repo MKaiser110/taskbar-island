@@ -56,15 +56,18 @@ public sealed class AppBarWindowService : IDisposable
                 ?? _displayService.GetPrimaryMonitor();
 
             var edge = config.Position;
-            await _appBarService.RegisterAsync(edge, config.MonitorIndex);
+
+            // Use the existing Shell AppBar registration for positioning
+            // The Shell registers an AppBar to reserve space at the bottom
+            // The Dock positions itself within that reserved space
             _isRegistered = true;
 
             UpdateWindowPosition(ToWpfRect(monitor.WorkArea));
-            _logger.LogInformation("Dock AppBar registered on monitor {MonitorIndex} at {Edge}", config.MonitorIndex, edge);
+            _logger.LogInformation("Dock positioned using Shell AppBar on monitor {MonitorIndex} at {Edge}", config.MonitorIndex, edge);
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Failed to register Dock AppBar");
+            _logger.LogError(ex, "Failed to position Dock");
         }
     }
 
@@ -81,7 +84,10 @@ public sealed class AppBarWindowService : IDisposable
         var monitor = _displayService.GetMonitors().ElementAtOrDefault(config.MonitorIndex)
             ?? _displayService.GetPrimaryMonitor();
 
-        _ = UpdatePositionAsync(config, monitor);
+        _window.Dispatcher.InvokeAsync(() =>
+        {
+            UpdateWindowPosition(ToWpfRect(monitor.WorkArea));
+        });
     }
 
     private void OnWorkAreaChanged(CoreRect workArea)
@@ -92,24 +98,6 @@ public sealed class AppBarWindowService : IDisposable
         {
             UpdateWindowPosition(ToWpfRect(workArea));
         });
-    }
-
-    private async Task UpdatePositionAsync(DockConfig config, MonitorInfo monitor)
-    {
-        try
-        {
-            if (config.Position != _configService.Current.Dock.Position)
-            {
-                await _appBarService.UnregisterAsync();
-                await _appBarService.RegisterAsync(config.Position, config.MonitorIndex);
-            }
-
-            UpdateWindowPosition(ToWpfRect(monitor.WorkArea));
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Failed to update dock position");
-        }
     }
 
     private void UpdateWindowPosition(System.Windows.Rect workArea)
@@ -126,8 +114,6 @@ public sealed class AppBarWindowService : IDisposable
         _window.Top = bounds.Y;
         _window.Width = bounds.Width;
         _window.Height = bounds.Height;
-
-        _appBarService.SetPositionAsync(ToCoreRect(bounds)).ConfigureAwait(false);
     }
 
     private System.Windows.Rect CalculateBounds(System.Windows.Rect workArea, DockConfig config)
@@ -151,14 +137,15 @@ public sealed class AppBarWindowService : IDisposable
 
         try
         {
-            await _appBarService.UnregisterAsync();
             _isRegistered = false;
-            _logger.LogInformation("Dock AppBar unregistered");
+            _logger.LogInformation("Dock positioning unregistered");
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Failed to unregister Dock AppBar");
+            _logger.LogError(ex, "Failed to unregister Dock positioning");
         }
+
+        await Task.CompletedTask;
     }
 
     public void Dispose()
