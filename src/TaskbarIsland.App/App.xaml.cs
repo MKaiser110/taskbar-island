@@ -19,6 +19,8 @@ using TaskbarIsland.Calendar;
 using TaskbarIsland.Config;
 using TaskbarIsland.Core.Interfaces;
 using TaskbarIsland.Dock;
+using TaskbarIsland.Island.Extensions;
+using TaskbarIsland.Island.Services;
 using TaskbarIsland.Shell.Services;
 using TaskbarIsland.Widgets;
 
@@ -52,6 +54,9 @@ public partial class App : Application
 
         // Show dock after shell is ready
         _ = ShowDockAsync();
+
+        // Start island overlay
+        _ = StartIslandAsync();
     }
 
     protected override void OnExit(ExitEventArgs e)
@@ -164,6 +169,9 @@ public partial class App : Application
                 services.AddWidgetServices();
                 services.AddDockServices();
 
+                // Phase 3 services
+                services.AddIslandServices();
+
                 // Hosted services
                 services.AddHostedService<ShellHostedService>();
             })
@@ -196,6 +204,22 @@ public partial class App : Application
         catch (Exception ex)
         {
             Log.Fatal(ex, "Failed to show dock window");
+        }
+    }
+
+    private async Task StartIslandAsync()
+    {
+        try
+        {
+            await Task.Delay(1000); // Wait for dock and config
+
+            var islandService = _host!.Services.GetRequiredService<IIslandService>();
+            await islandService.StartAsync();
+            Log.Information("Island overlay started");
+        }
+        catch (Exception ex)
+        {
+            Log.Fatal(ex, "Failed to start island overlay");
         }
     }
 

@@ -37,8 +37,6 @@ public sealed record IslandConfig
 
     public FullscreenConfig Fullscreen { get; init; } = new();
 
-    public AnimationConfig Animation { get; init; } = new();
-
     public BlurType BlurType { get; init; } = BlurType.Acrylic;
 
     [Range(0.0, 1.0)]

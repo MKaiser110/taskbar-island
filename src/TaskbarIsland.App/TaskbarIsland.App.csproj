@@ -20,6 +20,7 @@
     <ProjectReference Include="..\TaskbarIsland.Calendar\TaskbarIsland.Calendar.csproj" />
     <ProjectReference Include="..\TaskbarIsland.Widgets\TaskbarIsland.Widgets.csproj" />
     <ProjectReference Include="..\TaskbarIsland.Dock\TaskbarIsland.Dock.csproj" />
+    <ProjectReference Include="..\TaskbarIsland.Island\TaskbarIsland.Island.csproj" />
     <PackageReference Include="Microsoft.Extensions.Hosting" />
     <PackageReference Include="Microsoft.Extensions.Configuration.Json" />
     <PackageReference Include="Microsoft.Extensions.Logging" />

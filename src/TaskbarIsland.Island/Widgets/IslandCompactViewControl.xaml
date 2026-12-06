@@ -1,0 +1,79 @@
+<UserControl x:Class="TaskbarIsland.Island.Widgets.IslandCompactViewControl"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:TaskbarIsland.Island.Widgets"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             mc:Ignorable="d"
+             d:DesignHeight="36" d:DesignWidth="80">
+    
+    <UserControl.Resources>
+        <local:NullToVisibilityConverter x:Key="NullToVisibilityConverter"/>
+        <local:BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter"/>
+        <local:PlayPauseIconConverter x:Key="PlayPauseIconConverter"/>
+    </UserControl.Resources>
+    
+    <Grid x:Name="RootGrid" Margin="12,0">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto"/>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="Auto"/>
+        </Grid.ColumnDefinitions>
+
+        <Image x:Name="IconImage"
+               Grid.Column="0"
+               Width="16" Height="16"
+               VerticalAlignment="Center"
+               Source="{Binding Icon}"
+               Visibility="{Binding Icon, Converter={StaticResource NullToVisibilityConverter}}"
+               Margin="0,0,8,0"/>
+
+        <StackPanel x:Name="TextStackPanel"
+                    Grid.Column="1"
+                    VerticalAlignment="Center"
+                    Orientation="Horizontal"
+                    Visibility="{Binding Title, Converter={StaticResource NullToVisibilityConverter}}">
+            <TextBlock x:Name="TitleText"
+                       Text="{Binding Title}"
+                       Foreground="{DynamicResource IslandTextBrush}"
+                       FontSize="12"
+                       FontWeight="Medium"
+                       VerticalAlignment="Center"
+                       TextTrimming="CharacterEllipsis"/>
+            <TextBlock x:Name="SubtitleText"
+                       Text="{Binding Subtitle, StringFormat=' {0}'}"
+                       Foreground="{DynamicResource IslandSubtextBrush}"
+                       FontSize="11"
+                       VerticalAlignment="Center"
+                       Visibility="{Binding Subtitle, Converter={StaticResource NullToVisibilityConverter}}"
+                       TextTrimming="CharacterEllipsis"/>
+        </StackPanel>
+
+        <ProgressBar x:Name="ProgressBar"
+                     Grid.Column="1"
+                     Width="60"
+                     Height="3"
+                     VerticalAlignment="Center"
+                     HorizontalAlignment="Left"
+                     Minimum="0" Maximum="1"
+                     Value="{Binding Progress}"
+                     Visibility="{Binding Progress, Converter={StaticResource NullToVisibilityConverter}}"
+                     Foreground="{DynamicResource IslandAccentBrush}"
+                     Background="Transparent"
+                     BorderThickness="0"/>
+
+        <Button x:Name="PlayPauseButton"
+                Grid.Column="2"
+                Width="24" Height="24"
+                VerticalAlignment="Center"
+                HorizontalAlignment="Center"
+                Padding="0"
+                Style="{StaticResource IslandCompactButtonStyle}"
+                Visibility="{Binding IsPlaying, Converter={StaticResource BooleanToVisibilityConverter}}"
+                Click="OnPlayPauseClick">
+            <Path Width="10" Height="10"
+                  Fill="{DynamicResource IslandTextBrush}"
+                  Data="{Binding IsPlaying, Converter={StaticResource PlayPauseIconConverter}}"/>
+        </Button>
+    </Grid>
+</UserControl>
