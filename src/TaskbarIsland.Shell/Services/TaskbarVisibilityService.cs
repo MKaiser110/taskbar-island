@@ -86,6 +86,29 @@ internal sealed class TaskbarVisibilityService : ITaskbarVisibilityService, IDis
         await Task.CompletedTask;
     }
 
+    public async Task RefreshAndHideAsync()
+    {
+        lock (_lock)
+        {
+            _logger.LogInformation("Refreshing taskbar handles and re-hiding");
+            CacheTaskbarHandles();
+
+            foreach (var handle in _taskbarHandles)
+            {
+                if (Win32.IsWindow(handle))
+                {
+                    Win32.ShowWindow(handle, Win32.SW_HIDE);
+                }
+            }
+
+            _isHidden = true;
+            _logger.LogInformation("Taskbar re-hidden after refresh (handles: {Count})", _taskbarHandles.Count);
+            VisibilityChanged?.Invoke(true);
+        }
+
+        await Task.CompletedTask;
+    }
+
     private void CacheTaskbarHandles()
     {
         _taskbarHandles.Clear();

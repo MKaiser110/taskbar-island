@@ -18,6 +18,7 @@ public interface ITaskbarVisibilityService
     Task ShowAsync();
     bool IsHidden { get; }
     event Action<bool>? VisibilityChanged;
+    Task RefreshAndHideAsync();
 }
 
 public interface IDisplayService
