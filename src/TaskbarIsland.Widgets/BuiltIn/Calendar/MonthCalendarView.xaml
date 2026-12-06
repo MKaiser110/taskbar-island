@@ -1,0 +1,104 @@
+<UserControl x:Class="TaskbarIsland.Widgets.BuiltIn.Calendar.MonthCalendarView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             mc:Ignorable="d"
+             d:DesignHeight="250" d:DesignWidth="330">
+    <Grid Margin="8">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Grid Grid.Row="0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <ItemsControl ItemsSource="{Binding DayHeaders}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <UniformGrid Rows="1" Columns="7" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <TextBlock Text="{Binding}"
+                                   FontFamily="Segoe UI Variable"
+                                   FontSize="11"
+                                   FontWeight="Medium"
+                                   Foreground="{DynamicResource WidgetSubtextBrush}"
+                                   HorizontalAlignment="Center"
+                                   Padding="0,4" />
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </Grid>
+
+        <ItemsControl Grid.Row="1" ItemsSource="{Binding CalendarWeeks}">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <StackPanel Orientation="Vertical" />
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <ItemsControl ItemsSource="{Binding Days}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <UniformGrid Rows="1" Columns="7" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border x:Name="DayBorder"
+                                        Margin="1"
+                                        Padding="2"
+                                        CornerRadius="4"
+                                        Background="Transparent"
+                                        ToolTip="{Binding ToolTip}">
+                                    <Grid>
+                                        <TextBlock x:Name="DayText"
+                                                   Text="{Binding Day}"
+                                                   FontFamily="Segoe UI Variable"
+                                                   FontSize="12"
+                                                   FontWeight="{Binding FontWeight}"
+                                                   Foreground="{Binding Foreground}"
+                                                   HorizontalAlignment="Center"
+                                                   VerticalAlignment="Center"
+                                                   MinWidth="28"
+                                                   MinHeight="28" />
+
+                                        <Ellipse x:Name="EventDot"
+                                                 Width="6"
+                                                 Height="6"
+                                                 Fill="{Binding EventColor}"
+                                                 VerticalAlignment="Bottom"
+                                                 HorizontalAlignment="Center"
+                                                 Margin="0,0,0,2"
+                                                 Visibility="{Binding HasEvents, Converter={StaticResource BoolToVisibilityConverter}}" />
+                                    </Grid>
+                                </Border>
+                                <DataTemplate.Triggers>
+                                    <DataTrigger Binding="{Binding IsToday}" Value="True">
+                                        <Setter TargetName="DayBorder" Property="Background" Value="{DynamicResource WidgetAccentBrush}" />
+                                        <Setter TargetName="DayText" Property="Foreground" Value="{DynamicResource WidgetOnAccentBrush}" />
+                                        <Setter TargetName="EventDot" Property="Fill" Value="{DynamicResource WidgetOnAccentBrush}" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                        <Setter TargetName="DayBorder" Property="Background" Value="{DynamicResource WidgetSelectionBrush}" />
+                                        <Setter TargetName="DayText" Property="Foreground" Value="{DynamicResource WidgetTextBrush}" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding IsCurrentMonth}" Value="False">
+                                        <Setter TargetName="DayText" Property="Foreground" Value="{DynamicResource WidgetDisabledBrush}" />
+                                    </DataTrigger>
+                                </DataTemplate.Triggers>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+    </Grid>
+</UserControl>
