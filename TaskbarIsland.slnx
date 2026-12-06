@@ -1,2 +1,8 @@
 <Solution>
+  <Folder Name="/src/">
+    <Project Path="src/TaskbarIsland.App/TaskbarIsland.App.csproj" />
+    <Project Path="src/TaskbarIsland.Core/TaskbarIsland.Core.csproj" />
+    <Project Path="src/TaskbarIsland.Shell/TaskbarIsland.Shell.csproj" />
+    <Project Path="src/TaskbarIsland.Watchdog/TaskbarIsland.Watchdog.csproj" />
+  </Folder>
 </Solution>
